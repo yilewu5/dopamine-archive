@@ -676,18 +676,25 @@ body {
 /* UPDATED: Non-blocking Fake Pop-up Distractions */
 .fake-notif {
   position: absolute;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.82); /* 稍微半透明，疊在格子上時還是看得到底下的格子 */
+  backdrop-filter: blur(2px);
   border: 1.5px solid var(--border);
   box-shadow: 4px 4px 0 var(--accent-red);
   padding: 0.65rem 0.95rem;
   font-size: 0.8rem;
-  max-width: 220px;
+  max-width: 230px;
   z-index: 10;
-  pointer-events: none;
-  opacity: 0.94;
+  pointer-events: none; /* 關鍵：點擊會直接穿透通知，點到底下的 4x4 格子 */
   animation: popShake 0.25s ease;
 }
 
+/* 確保通知圖層本身也不會攔截滑鼠點擊 */
+#notif-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
 .fake-notif strong {
   display: block;
   color: var(--accent-red);
