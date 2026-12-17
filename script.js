@@ -1,5 +1,19 @@
+// ===== 0. Hero Interactive Screen-Time Cost Calculator =====
+function updateCostSimulator(val) {
+  const hours = parseFloat(val);
+  document.getElementById("sim-hours-display").textContent = `${hours.toFixed(1)} HRS / DAY`;
+
+  const daysPerYear = Math.round((hours * 365) / 24);
+  const remLossPct = Math.min(48, Math.round(hours * 4.8));
+  const recoveryHours = (hours * 0.85).toFixed(1);
+
+  document.getElementById("sim-days").textContent = `${daysPerYear} Days`;
+  document.getElementById("sim-sleep").textContent = `-${remLossPct}% REM`;
+  document.getElementById("sim-focus-drop").textContent = `~${recoveryHours} Hrs/Wk`;
+}
+
 // ===== 1. Diagnostic Quiz with 3-Axis Breakdown & Receipt =====
-const quizData = [ 
+const quizData = [
   {
     q: "01. How soon after waking up do you check social media or short-form videos?",
     axis: "night",
@@ -160,7 +174,7 @@ function resetQuiz() {
 
 renderQuestion();
 
-// ===== 2. Focus Lab: Tab Switcher + 4x4 Working Memory Grid =====
+// ===== 2. Focus Lab: Tab Switcher + 4x4 Working Memory Grid + Real-Time Fatigue Timer =====
 function switchTab(tab) {
   document.getElementById("tab-memory").classList.toggle("active", tab === "memory");
   document.getElementById("tab-timer").classList.toggle("active", tab === "timer");
@@ -174,6 +188,9 @@ let targetTiles = [];
 let userSelections = [];
 let canClickGrid = false;
 
+let concentrationLevel = 100;
+let fatigueTimer = null;
+
 const fakeNotifications = [
   { app: "INSTAGRAM", msg: "@alex_chen mentioned you in a story." },
   { app: "TIKTOK", msg: "New viral clip from a creator you follow!" },
@@ -182,7 +199,53 @@ const fakeNotifications = [
   { app: "MESSAGES", msg: "Group Chat (14 unread messages)" }
 ];
 
-// Build initial 4x4 grid
+function updateFatigueUI() {
+  const pct = Math.max(0, Math.round(concentrationLevel));
+  const fill = document.getElementById("fatigue-fill");
+  const label = document.getElementById("fatigue-label");
+
+  fill.style.width = `${pct}%`;
+
+  if (pct > 65) {
+    fill.style.background = "#15803d";
+    label.textContent = `${pct}% // OPTIMAL FOCUS`;
+  } else if (pct > 30) {
+    fill.style.background = "#0047ff";
+    label.textContent = `${pct}% // ATTENTION DRIFTING`;
+  } else {
+    fill.style.background = "#e63946";
+    label.textContent = `${pct}% // COGNITIVE FATIGUE`;
+  }
+}
+
+function startFatigueDecline() {
+  stopFatigueDecline();
+  concentrationLevel = 100;
+  updateFatigueUI();
+
+  const decayPerTick = 0.8 + memLevel * 0.15;
+  fatigueTimer = setInterval(() => {
+    if (!canClickGrid) {
+      stopFatigueDecline();
+      return;
+    }
+    concentrationLevel -= decayPerTick;
+    updateFatigueUI();
+
+    if (concentrationLevel <= 0) {
+      stopFatigueDecline();
+      failMemoryRound(`COGNITIVE FATIGUE HIT 0% AT LEVEL ${memLevel}! ATTENTION DEPLETED.`);
+    }
+  }, 100);
+}
+
+function stopFatigueDecline() {
+  if (fatigueTimer) {
+    clearInterval(fatigueTimer);
+    fatigueTimer = null;
+  }
+}
+
 function initMatrixGrid() {
   const grid = document.getElementById("matrix-grid");
   grid.innerHTML = "";
@@ -197,18 +260,21 @@ function initMatrixGrid() {
 
 function startMemoryRound() {
   canClickGrid = false;
+  stopFatigueDecline();
+  concentrationLevel = 100;
+  updateFatigueUI();
+
   userSelections = [];
   targetTiles = [];
   document.getElementById("notif-layer").innerHTML = "";
   document.getElementById("start-mem-btn").disabled = true;
 
   const tileCount = Math.min(9, 3 + memLevel);
-  // 每一關顯示時間減少 250ms，最快縮短到 500ms (0.5秒)
   const flashDuration = Math.max(500, 1750 - memLevel * 250);
 
   document.getElementById("mem-level").textContent = memLevel;
   document.getElementById("mem-target-count").textContent = tileCount;
-  document.getElementById("memory-status").textContent = 
+  document.getElementById("memory-status").textContent =
     `MEMORIZE THE BLUE TILES (${(flashDuration / 1000).toFixed(2)}s)...`;
 
   const tiles = document.querySelectorAll(".matrix-tile");
@@ -221,11 +287,11 @@ function startMemoryRound() {
 
   targetTiles.forEach(idx => tiles[idx].classList.add("highlight"));
 
-  // 依據 flashDuration 動態熄滅格子
   setTimeout(() => {
     tiles.forEach(t => t.classList.remove("highlight"));
     canClickGrid = true;
-    document.getElementById("memory-status").textContent = "NOW RECALL AND CLICK THE TILES!";
+    document.getElementById("memory-status").textContent = "NOW RECALL AND CLICK THE TILES BEFORE FOCUS DEPLETES!";
+    startFatigueDecline();
     spawnDistractions(Math.min(4, memLevel));
   }, flashDuration);
 }
@@ -240,11 +306,36 @@ function spawnDistractions(count) {
       const div = document.createElement("div");
       div.className = "fake-notif";
       div.innerHTML = `<strong>${item.app} &bull; NOW</strong>${item.msg}`;
-      div.style.left = `${Math.random() * (arena.clientWidth - 250)}px`;
-      div.style.top = `${Math.random() * (arena.clientHeight - 80)}px`;
+
+      const placeLeft = i % 2 === 0;
+      const maxOffset = Math.max(12, (arena.clientWidth - 360) / 2 - 180);
+      const xPos = placeLeft
+        ? 14 + Math.random() * Math.max(10, maxOffset)
+        : arena.clientWidth - 235 - Math.random() * Math.max(10, maxOffset);
+      const yPos = 60 + Math.random() * Math.max(40, arena.clientHeight - 150);
+
+      div.style.left = `${Math.max(10, xPos)}px`;
+      div.style.top = `${yPos}px`;
       layer.appendChild(div);
-    }, i * 350);
+
+      concentrationLevel = Math.max(0, concentrationLevel - 7);
+      updateFatigueUI();
+    }, i * 380);
   }
+}
+
+function failMemoryRound(message) {
+  canClickGrid = false;
+  stopFatigueDecline();
+  document.getElementById("notif-layer").innerHTML = "";
+  const tiles = document.querySelectorAll(".matrix-tile");
+  targetTiles.forEach(tIdx => {
+    if (!userSelections.includes(tIdx)) tiles[tIdx].classList.add("highlight");
+  });
+  document.getElementById("memory-status").textContent = message;
+  memLevel = 1;
+  document.getElementById("start-mem-btn").textContent = "Retry From Level 1";
+  document.getElementById("start-mem-btn").disabled = false;
 }
 
 function handleTileClick(idx, tileEl) {
@@ -256,29 +347,22 @@ function handleTileClick(idx, tileEl) {
 
     if (userSelections.length === targetTiles.length) {
       canClickGrid = false;
+      stopFatigueDecline();
       document.getElementById("notif-layer").innerHTML = "";
       if (memLevel > bestLevel) {
         bestLevel = memLevel;
         document.getElementById("mem-best").textContent = bestLevel;
       }
-      document.getElementById("memory-status").textContent = `LEVEL ${memLevel} CLEARED! READY FOR LEVEL ${memLevel + 1}.`;
+      const remainingFocus = Math.round(concentrationLevel);
+      document.getElementById("memory-status").textContent =
+        `LEVEL ${memLevel} CLEARED WITH ${remainingFocus}% FOCUS LEFT! READY FOR LEVEL ${memLevel + 1}.`;
       memLevel++;
       document.getElementById("start-mem-btn").textContent = `Start Level ${memLevel}`;
       document.getElementById("start-mem-btn").disabled = false;
     }
   } else {
     tileEl.classList.add("wrong");
-    canClickGrid = false;
-    document.getElementById("notif-layer").innerHTML = "";
-    // Reveal missed tiles
-    const tiles = document.querySelectorAll(".matrix-tile");
-    targetTiles.forEach(tIdx => {
-      if (!userSelections.includes(tIdx)) tiles[tIdx].classList.add("highlight");
-    });
-    document.getElementById("memory-status").textContent = `MEMORY DISRUPTED AT LEVEL ${memLevel}! DISTRACTIONS BROKE YOUR RECALL.`;
-    memLevel = 1;
-    document.getElementById("start-mem-btn").textContent = "Retry From Level 1";
-    document.getElementById("start-mem-btn").disabled = false;
+    failMemoryRound(`MEMORY DISRUPTED AT LEVEL ${memLevel}! DISTRACTIONS BROKE YOUR RECALL.`);
   }
 }
 
@@ -418,7 +502,6 @@ function handleVideoClick(cat) {
   categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
   document.getElementById("echo-clicks").textContent = echoClickCount;
 
-  // If user clicks the same category twice, lock them into an Echo Chamber
   if (categoryCounts[cat] >= 2) {
     document.getElementById("echo-diversity").textContent = "16%";
     const statusEl = document.getElementById("echo-status");
@@ -433,7 +516,6 @@ function handleVideoClick(cat) {
     }));
     renderEchoGrid(trappedItems);
   } else {
-    // Partially bias the feed after 1st click
     document.getElementById("echo-diversity").textContent = "65%";
     const biasedItems = initialFeed.map((item, idx) => {
       if (idx % 2 === 0) {
