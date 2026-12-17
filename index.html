@@ -39,6 +39,29 @@
         <a href="#diagnostic" class="btn-solid">Run Diagnostic Test &rarr;</a>
         <a href="#focus-lab" class="btn-outline">Test Working Memory</a>
       </div>
+
+      <!-- NEW: Interactive Screen-Time & Health Cost Calculator -->
+      <div class="cost-simulator">
+        <div class="sim-header mono">
+          <span>INTERACTIVE COST CALCULATOR // ADJUST YOUR DAILY SCREEN TIME</span>
+          <strong id="sim-hours-display">4.5 HRS / DAY</strong>
+        </div>
+        <input type="range" id="screen-slider" min="1" max="10" step="0.5" value="4.5" oninput="updateCostSimulator(this.value)" />
+        <div class="sim-metrics">
+          <div class="sim-card">
+            <span class="mono">WASTED PER YEAR</span>
+            <strong id="sim-days">68 Days</strong>
+          </div>
+          <div class="sim-card">
+            <span class="mono">DEEP SLEEP LOSS</span>
+            <strong id="sim-sleep">-22% REM</strong>
+          </div>
+          <div class="sim-card">
+            <span class="mono">FOCUS RECOVERY COST</span>
+            <strong id="sim-focus-drop">~3.8 Hrs/Wk</strong>
+          </div>
+        </div>
+      </div>
     </div>
 
     <aside class="hero-sidebar">
@@ -96,6 +119,25 @@
               <div class="mono proj-label">10-YEAR PROJECTED TIME LOST TO FEEDS</div>
               <div class="proj-number" id="years-lost">0.0 Years</div>
               <p class="proj-sub" id="opportunity-cost"></p>
+            </div>
+
+            <!-- NEW: Negative Health & Cognitive Effects Beyond Time Wasted -->
+            <div class="health-impacts-box">
+              <div class="mono proj-label">BEYOND WASTED TIME // COGNITIVE &amp; HEALTH TOLL</div>
+              <div class="impact-grid">
+                <div class="impact-item">
+                  <strong>01. Dopamine Desensitization</strong>
+                  <p>Rapid variable rewards downregulate D2 receptors, making studying and low-stimulation tasks feel unusually exhausting.</p>
+                </div>
+                <div class="impact-item">
+                  <strong>02. Attention Residue</strong>
+                  <p>Frequent context-switching leaves cognitive fragments behind, requiring up to 23 minutes to regain deep focus.</p>
+                </div>
+                <div class="impact-item">
+                  <strong>03. Circadian &amp; Sleep Disruption</strong>
+                  <p>Late-night blue light and emotional arousal suppress melatonin onset, fragmenting REM memory consolidation.</p>
+                </div>
+              </div>
             </div>
 
             <!-- 3-Axis Breakdown Bars -->
@@ -172,6 +214,17 @@
           <span>LEVEL: <strong id="mem-level">1</strong></span>
           <span>TILES TO RECALL: <strong id="mem-target-count">4</strong></span>
           <span>BEST LEVEL: <strong id="mem-best">0</strong></span>
+        </div>
+
+        <!-- NEW: Real-Time Concentration / Fatigue Decline Bar -->
+        <div class="fatigue-meter">
+          <div class="fatigue-header mono">
+            <span>REAL-TIME CONCENTRATION STABILITY</span>
+            <span id="fatigue-label">100% // OPTIMAL FOCUS</span>
+          </div>
+          <div class="fatigue-track">
+            <div class="fatigue-fill" id="fatigue-fill"></div>
+          </div>
         </div>
 
         <div class="arena-status mono" id="memory-status">
